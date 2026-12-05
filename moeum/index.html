@@ -135,10 +135,10 @@ function render() {
         `<figure class="photo"><button type="button" data-i="${i}" aria-label="${esc(p.alt)} 크게 보기"><img src="${p.src}" alt="${esc(p.alt)}" loading="lazy" width="${p.w}" height="${p.h}"></button></figure>`).join("") + "</div>";
     } else if (s.id === "more") {
       body = '<ul class="links">' + P.links.map(l =>
-        `<li><a href="${l.url}"><strong>${esc(l.name)}</strong><span>${esc(l.note)}</span></a></li>`).join("") + "</ul>";
+        `<li><a href="${l.url}" target="_blank" rel="noopener"><strong>${esc(l.name)}</strong><span>${esc(l.note)}</span></a></li>`).join("") + "</ul>";
     } else {
       body = '<div class="grid">' + byCat(s.id).map(v =>
-        `<a class="card" href="https://www.youtube.com/watch?v=${v.id}">
+        `<a class="card" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">
           <div class="thumb"><i class="ti" style="background-image:url(${TH[v.id][0]});background-position:${TH[v.id][1]*25}% ${TH[v.id][2]*100/3}%"></i><span class="badge">${esc(v.badge)}</span><span class="play" aria-hidden="true"></span></div>
           <h3>${esc(v.title)}</h3><p class="meta">${esc(v.channel)}${v.date ? " · " + esc(v.date) : ""}</p></a>`).join("") + "</div>";
     }

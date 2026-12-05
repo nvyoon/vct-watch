@@ -59,7 +59,16 @@ const when=t=>{if(!t)return "미정";const d=new Date(t+":00+09:00");return isNa
 const okCh=c=>typeof c==="string"&&/^UC[\w-]{20,}$/.test(c);
 let cur="",frame=null,playing=false,muted=false,DATA=[];
 function cmd(fn,args){if(frame&&frame.contentWindow)frame.contentWindow.postMessage(JSON.stringify({event:"command",func:fn,args:args||[]}),"https://www.youtube.com")}
-let vol=100;
+let vol=100,started=false,autoCtl=false,startT=0;
+window.addEventListener("message",e=>{
+  if(e.origin!=="https://www.youtube.com"||!frame||e.source!==frame.contentWindow)return;
+  let d;try{d=typeof e.data==="string"?JSON.parse(e.data):e.data}catch(x){return}
+  if(!d||d.event!=="infoDelivery"||!d.info||typeof d.info.playerState!=="number")return;
+  const st=d.info.playerState;
+  if(st===1){started=true;if(autoCtl){autoCtl=false;document.getElementById("player").classList.remove("ctl")}}
+  if(st===1||st===3)playing=true;else if(st===2||st===0||st===5||st===-1)playing=false;
+  syncBar();
+});
 const svg=d=>'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+"</svg>";
 const IC={play:svg('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'),pause:svg('<path d="M8 5v14M16 5v14" stroke-width="3"/>'),vol:svg('<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),mute:svg('<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/>'),full:svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),unfull:svg('<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'),ctl:svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>')};
 function setB(id,icon,label){const b=document.getElementById(id);b.innerHTML=icon;b.setAttribute("aria-label",label);b.title=label}
@@ -82,11 +91,17 @@ function detail(m,tab){
 function play(ch,label,vid,start){
   cur=ch||vid;
   const f=document.createElement("iframe");
-  f.src=vid?"https://www.youtube.com/embed/"+encodeURIComponent(vid)+"?autoplay=1&enablejsapi=1"+(+start?"&start="+(+start):""):"https://www.youtube.com/embed/live_stream?channel="+encodeURIComponent(ch)+"&autoplay=1&enablejsapi=1";
+  f.src=vid?"https://www.youtube.com/embed/"+encodeURIComponent(vid)+"?autoplay=1&playsinline=1&enablejsapi=1"+(+start?"&start="+(+start):""):"https://www.youtube.com/embed/live_stream?channel="+encodeURIComponent(ch)+"&autoplay=1&playsinline=1&enablejsapi=1";
   f.title=label+" 유튜브 영상";f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;
   const p=document.getElementById("player");p.textContent="";p.appendChild(f);
   const sh=document.createElement("button");sh.className="shield";sh.setAttribute("aria-label","영상 재생 또는 일시정지");p.appendChild(sh);
-  frame=f;playing=true;muted=false;f.addEventListener("load",()=>{if(vol<100)setTimeout(()=>cmd("setVolume",[vol]),1500)});p.classList.remove("ctl");syncBar();
+  frame=f;playing=true;muted=false;started=false;autoCtl=false;clearTimeout(startT);
+  f.addEventListener("load",()=>{
+    const listen=()=>{if(frame===f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify({event:"listening",id:1,channel:"widget"}),"https://www.youtube.com")};
+    listen();setTimeout(listen,700);setTimeout(listen,1800);
+    if(vol<100)setTimeout(()=>cmd("setVolume",[vol]),1500);
+    startT=setTimeout(()=>{if(frame===f&&!started){autoCtl=true;playing=false;p.classList.add("ctl");syncBar()}},3500);
+  });p.classList.remove("ctl");syncBar();
   document.getElementById("bar").hidden=false;
   document.getElementById("now").textContent=(vid?"영상 · ":"중계 · ")+label;
   document.querySelectorAll("button[data-ch],button[data-vid]").forEach(b=>b.classList.toggle("on",b.dataset.label===label&&(vid?b.dataset.vid===vid:b.dataset.ch===ch)));

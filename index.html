@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VCT 퍼시픽 시청</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;--paper:#f4f4f4;--surface:#fff;--ink:#111;--muted:#5f5f5f;--line:#d6d6d6}
+@media (prefers-color-scheme:dark){:root{--paper:#0c0c0c;--surface:#171717;--ink:#f2f2f2;--muted:#a3a3a3;--line:#333}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:15px;line-height:1.55;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:24px;margin:0;text-wrap:balance}h2{font-size:17px;margin:0}h3{font-size:14px;margin:8px 0 0}
+p{margin:0}.muted{color:var(--muted)}.small{font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.player{aspect-ratio:16/9;width:100%;background:#000;border-radius:8px;overflow:hidden;display:grid;place-items:center;color:#aaa}
+.player iframe{width:100%;height:100%;border:0}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+li:last-child{border-bottom:0}
+.when{width:104px;flex:none}.t{flex:1 1 160px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}.btn.on,.btn.live{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.chip{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--ink);color:var(--paper)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>VCT 퍼시픽 시청</h1><p class="muted" id="sub">불러오는 중…</p></header>
+<section class="card"><h2 id="now">중계</h2><div class="player" id="player"><p>아래 경기에서 유튜브 버튼을 누르면 여기서 재생됩니다.</p></div></section>
+<div id="list"></div>
+</main>
+<script>
+const YT='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>';
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DOW="일월화수목금토";
+const when=t=>{if(!t)return "미정";const d=new Date(t+":00+09:00");return isNaN(d)?t:(+t.slice(5,7))+"/"+(+t.slice(8,10))+" ("+DOW[new Date(t.slice(0,10)+"T00:00:00Z").getUTCDay()]+") "+t.slice(11,16)};
+const okCh=c=>typeof c==="string"&&/^UC[\w-]{20,}$/.test(c);
+let cur="";
+function play(ch,label){
+  cur=ch;
+  const f=document.createElement("iframe");
+  f.src="https://www.youtube.com/embed/live_stream?channel="+encodeURIComponent(ch)+"&autoplay=1";
+  f.title=label+" 유튜브 중계";f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;
+  const p=document.getElementById("player");p.textContent="";p.appendChild(f);
+  document.getElementById("now").textContent="중계 · "+label;
+  document.querySelectorAll("button[data-ch]").forEach(b=>b.classList.toggle("on",b.dataset.ch===ch&&b.dataset.label===label));
+  p.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function row(m){
+  const win=m.st==="done"?(+m.sa>+m.sb?1:+m.sb>+m.sa?2:0):0;
+  const yt=(Array.isArray(m.streams)?m.streams:[]).filter(x=>okCh(x.ch)).map(x=>{const n=String(x.name||"").replace(/\s*\((유튜브|트위치)\)\s*$/,"");const label=m.a+" vs "+m.b;return '<button class="btn'+(m.st==="live"?" live":"")+'" data-ch="'+esc(x.ch)+'" data-label="'+esc(label)+'" aria-label="'+esc(label)+" "+esc(n)+' 유튜브 중계 재생">'+YT+"<span>"+esc(n||"재생")+"</span></button>"}).join("");
+  return '<li><span class="small muted when">'+esc(when(m.t))+'</span><span class="t">'+(win===1?"<b>"+esc(m.a)+"</b>":esc(m.a))+' <span class="muted">'+(m.st==="done"?esc(m.sa)+" : "+esc(m.sb):"vs")+"</span> "+(win===2?"<b>"+esc(m.b)+"</b>":esc(m.b))+(m.ser?'<br><span class="small muted">'+esc(m.ser)+"</span>":"")+"</span>"+(m.st==="live"?'<span class="chip">진행 중</span>':"")+yt+(typeof m.url==="string"&&m.url.indexOf("https://www.vlr.gg/")===0?'<a class="btn" href="'+esc(m.url)+'" target="_blank" rel="noopener">vlr.gg</a>':"")+"</li>";
+}
+function draw(d){
+  const evs=Object.values(d).filter(e=>e&&Array.isArray(e.matches)).sort((a,b)=>(a.order||0)-(b.order||0));
+  const upd=evs.map(e=>e.updated||"").sort().pop();
+  document.getElementById("sub").textContent="경기 시간은 한국 시간입니다."+(upd?" "+upd+" 갱신.":"")+" 중계 버튼은 경기 약 2일 전부터 나타납니다.";
+  let h="",first=null;
+  const all=[];evs.forEach(e=>e.matches.forEach(m=>all.push(m)));
+  const soon=all.filter(m=>m.st!=="done"&&m.t).sort((a,b)=>(a.st==="live"?0:1)-(b.st==="live"?0:1)||a.t.localeCompare(b.t));
+  evs.forEach(e=>{
+    if(!e.matches.length)return;
+    const up=e.matches.filter(m=>m.st!=="done"),done=e.matches.filter(m=>m.st==="done").reverse();
+    h+='<section class="card"><h2>'+esc(e.name)+'</h2><p class="small muted">'+esc(e.range||"")+"</p>"+(up.length?"<h3>예정·진행 중</h3><ul>"+up.map(row).join("")+"</ul>":"")+(done.length?"<h3>최근 결과</h3><ul>"+done.map(row).join("")+"</ul>":"")+"</section>";
+  });
+  document.getElementById("list").innerHTML=h||'<section class="card"><p class="muted">표시할 경기가 없습니다.</p></section>';
+  const live=soon.find(m=>m.st==="live"&&(m.streams||[]).some(x=>okCh(x.ch)));
+  if(live&&!cur){const x=live.streams.find(x=>okCh(x.ch));const f=document.createElement("button");f.className="btn live";f.textContent="지금 진행 중인 "+live.a+" vs "+live.b+" 보기";f.onclick=()=>play(x.ch,live.a+" vs "+live.b);const p=document.getElementById("player");p.textContent="";p.appendChild(f)}
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-ch]");if(b)play(b.dataset.ch,b.dataset.label)});
+function load(){fetch("vct.json?"+Date.now()).then(r=>r.json()).then(draw).catch(()=>{document.getElementById("sub").textContent="경기 정보를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요."})}
+load();setInterval(()=>{if(!cur)load()},15*60*1000);
+</script>
+</body>
+</html>

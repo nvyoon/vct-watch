@@ -86,7 +86,9 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);flex:none
 label.chk{display:flex;align-items:center;gap:6px}
 ul.list li.vrow{flex-wrap:wrap;row-gap:6px}
 ul.list li.vrow .t{flex:1 1 150px}
-.btn{white-space:nowrap} .btn.yt{display:inline-flex;align-items:center;gap:6px} .btn.yt svg{flex:none}
+.btn{white-space:nowrap} ul.list li.vrow.has{cursor:pointer} ul.list li.vrow.has:hover .t{text-decoration:underline}
+ul.list li.vdet{display:block} ul.list li.vdet>*+*{margin-top:8px}
+.vstat{border-collapse:collapse;width:100%;font-size:13px} .vstat th,.vstat td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap} .vstat th:nth-child(-n+2),.vstat td:nth-child(-n+2){text-align:left} .vstat thead th{color:var(--muted);font-weight:500} .vstat tr.team td{font-weight:700;text-align:left;background:var(--paper)} .btn.yt{display:inline-flex;align-items:center;gap:6px} .btn.yt svg{flex:none}
 .badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--ink);color:var(--paper);font-size:12px;text-align:center}
 nav a[aria-current="page"] .badge{background:var(--accent-ink);color:var(--accent)}
 .mailrow .t b{font-weight:600}
@@ -529,11 +531,16 @@ function vBooks(){
 }
 function vctRow(m){
   const d=m.t?short(m.t.slice(0,10))+" "+m.t.slice(11,16):"시간 미정",win=m.st==="done"?(Number(m.sa)>Number(m.sb)?1:Number(m.sb)>Number(m.sa)?2:0):0;
-  return '<li class="vrow"><span class="small muted" style="width:104px;flex:none">'+esc(d)+'</span><span class="t">'+(win===1?"<b>"+esc(m.a)+"</b>":esc(m.a))+' <span class="muted">'+(m.st==="done"?esc(m.sa)+" : "+esc(m.sb):"vs")+"</span> "+(win===2?"<b>"+esc(m.b)+"</b>":esc(m.b))+(m.ser?'<br><span class="small muted">'+esc(m.ser)+"</span>":"")+"</span>"+(m.st==="live"?'<span class="chip exam">진행 중</span>':"")+(Array.isArray(m.streams)?m.streams.filter(x=>typeof x.url==="string"&&/^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be)\//.test(x.url)).map(x=>{const n=String(x.name||"").replace(/\s*\((유튜브|트위치)\)\s*$/,"")+(x.lang==="en"?" 영어":"");return '<a class="btn yt'+(m.st==="live"?" primary":"")+'" href="'+esc(x.url)+'" target="_blank" rel="noopener" aria-label="유튜브 중계 '+esc(n)+'" title="유튜브에서 보기">'+YT+(n?"<span>"+esc(n)+"</span>":"")+"</a>"}).join(""):"")+(m.st==="done"?[[m.hl,"하이라이트"],[m.hl?"":m.vod,"다시보기"]].filter(x=>typeof x[0]==="string"&&x[0].indexOf("https://www.youtube.com/watch?v=")===0).map(x=>'<a class="btn yt" href="'+esc(x[0])+'" target="_blank" rel="noopener" title="유튜브에서 보기">'+YT+"<span>"+x[1]+"</span></a>").join(""):"")+(typeof m.url==="string"&&m.url.indexOf("https://")===0?'<a class="btn" href="'+esc(m.url)+'" target="_blank" rel="noopener">vlr.gg</a>':"")+"</li>";
+  const has=m.det&&Array.isArray(m.det.p)&&Array.isArray(m.det.maps)&&typeof m.url==="string";
+  return '<li class="vrow'+(has?' has" data-act="vct-det" data-id="'+esc(m.url)+'" title="눌러서 경기 기록 보기':"")+'"><span class="small muted" style="width:104px;flex:none">'+esc(d)+'</span><span class="t">'+(win===1?"<b>"+esc(m.a)+"</b>":esc(m.a))+' <span class="muted">'+(m.st==="done"?esc(m.sa)+" : "+esc(m.sb):"vs")+"</span> "+(win===2?"<b>"+esc(m.b)+"</b>":esc(m.b))+(m.ser?'<br><span class="small muted">'+esc(m.ser)+"</span>":"")+"</span>"+(m.st==="live"?'<span class="chip exam">진행 중</span>':"")+(Array.isArray(m.streams)?m.streams.filter(x=>typeof x.url==="string"&&/^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be)\//.test(x.url)).map(x=>{const n=String(x.name||"").replace(/\s*\((유튜브|트위치)\)\s*$/,"")+(x.lang==="en"?" 영어":"");return '<a class="btn yt'+(m.st==="live"?" primary":"")+'" href="'+esc(x.url)+'" target="_blank" rel="noopener" aria-label="유튜브 중계 '+esc(n)+'" title="유튜브에서 보기">'+YT+(n?"<span>"+esc(n)+"</span>":"")+"</a>"}).join(""):"")+(m.st==="done"?[[m.hl,"하이라이트"],[m.hl?"":m.vod,"다시보기"]].filter(x=>typeof x[0]==="string"&&x[0].indexOf("https://www.youtube.com/watch?v=")===0).map(x=>'<a class="btn yt" href="'+esc(x[0])+'" target="_blank" rel="noopener" title="유튜브에서 보기">'+YT+"<span>"+x[1]+"</span></a>").join(""):"")+(typeof m.url==="string"&&m.url.indexOf("https://")===0?'<a class="btn" href="'+esc(m.url)+'" target="_blank" rel="noopener">vlr.gg</a>':"")+"</li>"+(has&&ui.vctDet===m.url?vctDet(m):"");
+}
+function vctDet(m){
+  const d=m.det,tags=[];d.p.forEach(r=>{if(tags.indexOf(r[1])<0)tags.push(r[1])});
+  return '<li class="vdet"><div class="row">'+d.maps.filter(x=>+x.a||+x.b).map((x,i)=>'<span class="chip">'+(i+1)+". "+esc(x.n)+" "+esc(x.a)+" : "+esc(x.b)+(x.d?" · "+esc(x.d):"")+"</span>").join("")+'</div><div class="scroll"><table class="vstat"><thead><tr>'+["선수","요원","R","ACS","K","D","A","KAST","ADR","HS%","FK","FD"].map(x=>'<th scope="col">'+x+"</th>").join("")+"</tr></thead><tbody>"+tags.map((t,i)=>'<tr class="team"><td colspan="12">'+esc(i===0?m.a:i===1?m.b:t)+(t?" ("+esc(t)+")":"")+"</td></tr>"+d.p.filter(r=>r[1]===t).map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[2])+"</td>"+r.slice(3).map(v=>"<td>"+esc(v||"–")+"</td>").join("")+"</tr>").join("")).join("")+'</tbody></table></div><p class="small muted" style="margin:0">전체 맵 합산 기록'+(m.st==="live"?" (진행 중, 마지막 갱신 시점)":"")+" · 출처 vlr.gg</p></li>";
 }
 function vVct(){
   const evs=Object.values(S.vct).sort((a,b)=>(a.order||0)-(b.order||0)),upd=evs.map(e=>e.updated||"").sort().pop();
-  let h='<div class="head"><div><h1>VCT 퍼시픽</h1><p>경기 시간은 한국 시간입니다.'+(upd?" "+esc(upd)+"에 vlr.gg에서 가져온 내용이에요.":"")+'</p></div><div class="row"><a class="btn primary yt" href="https://nvyoon.github.io/vct-watch/" target="_blank" rel="noopener">'+YT+'<span>중계 화면에서 보기</span></a><a class="btn" href="https://www.vlr.gg/events/asia-pacific" target="_blank" rel="noopener">vlr.gg 열기</a></div></div>'+banner();
+  let h='<div class="head"><div><h1>VCT 퍼시픽</h1><p>KST'+(upd?" · "+esc(upd)+" 갱신":"")+'</p></div><div class="row"><a class="btn primary yt" href="https://nvyoon.github.io/vct-watch/" target="_blank" rel="noopener">'+YT+'<span>중계 화면에서 보기</span></a><a class="btn" href="https://www.vlr.gg/events/asia-pacific" target="_blank" rel="noopener">vlr.gg 열기</a></div></div>'+banner();
   if(!evs.length)return h+'<p class="empty">아직 가져온 경기 정보가 없어요.</p>';
   h+='<div class="stack"><section class="card"><header><h2>대회 일정</h2></header><ul class="list">'+evs.map(e=>'<li><span class="small muted" style="width:150px;flex:none">'+esc(e.range||"")+'</span><span class="t">'+esc(e.name)+"</span>"+(typeof e.url==="string"&&e.url.indexOf("https://")===0?'<a class="btn" href="'+esc(e.url)+'" target="_blank" rel="noopener">vlr.gg</a>':"")+"</li>").join("")+"</ul></section>";
   evs.forEach(e=>{
@@ -563,7 +570,9 @@ const shiftMonth=n=>{const [y,m]=ui.month.split("-").map(Number),d=new Date(y,m-
 $("view").addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const id=b.dataset.id;
+  if(b.dataset.act==="vct-det"&&e.target.closest("a,button"))return;
   switch(b.dataset.act){
+    case "vct-det":ui.vctDet=ui.vctDet===id?null:id;break;
     case "todo-del":remove("todos",id);break;
     case "ev-del":remove("events",id);break;
     case "tt-edit":ui.ttEdit=!ui.ttEdit;break;

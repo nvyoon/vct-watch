@@ -47,8 +47,7 @@ li:last-child{border-bottom:0}
 <main>
 <header><h1>VCT 퍼시픽 시청</h1><p class="muted" id="sub">불러오는 중…</p></header>
 <section class="card"><h2 id="now">중계</h2><div class="player" id="player"><p>아래 경기에서 중계나 하이라이트 버튼을 누르면 여기서 재생됩니다.</p></div>
-<div class="bar" id="bar" hidden><button class="btn ic" id="b-play"></button><button class="btn ic" id="b-mute"></button><input type="range" id="vol" min="0" max="100" step="5" value="100" aria-label="음량" title="음량"><button class="btn ic" id="b-full"></button><button class="btn ic" id="b-ctl" aria-pressed="false"></button></div>
-<p class="small muted" id="hint" hidden>영상 위에 마우스를 올려도 유튜브 조작 화면이 뜨지 않습니다. 영상을 누르면 재생·일시정지, 두 번 누르면 전체 화면입니다. 탐색 바나 화질 설정이 필요하면 맨 오른쪽 조절 버튼을 누르세요.</p></section>
+<div class="bar" id="bar" hidden><button class="btn ic" id="b-play"></button><button class="btn ic" id="b-mute"></button><input type="range" id="vol" min="0" max="100" step="5" value="100" aria-label="음량" title="음량"><button class="btn ic" id="b-full"></button><button class="btn ic" id="b-ctl" aria-pressed="false"></button></div></section>
 <section class="card" id="detail" hidden></section>
 <div id="list"></div>
 </main>
@@ -85,7 +84,7 @@ function play(ch,label,vid,start){
   const p=document.getElementById("player");p.textContent="";p.appendChild(f);
   const sh=document.createElement("button");sh.className="shield";sh.setAttribute("aria-label","영상 재생 또는 일시정지");p.appendChild(sh);
   frame=f;playing=true;muted=false;f.addEventListener("load",()=>{if(vol<100)setTimeout(()=>cmd("setVolume",[vol]),1500)});p.classList.remove("ctl");syncBar();
-  document.getElementById("bar").hidden=false;document.getElementById("hint").hidden=false;
+  document.getElementById("bar").hidden=false;
   document.getElementById("now").textContent=(vid?"영상 · ":"중계 · ")+label;
   document.querySelectorAll("button[data-ch],button[data-vid]").forEach(b=>b.classList.toggle("on",b.dataset.label===label&&(vid?b.dataset.vid===vid:b.dataset.ch===ch)));
   p.scrollIntoView({behavior:"smooth",block:"center"});
@@ -98,7 +97,7 @@ function row(m){
 function draw(d){
   const evs=Object.values(d).filter(e=>e&&Array.isArray(e.matches)).sort((a,b)=>(a.order||0)-(b.order||0));
   const upd=evs.map(e=>e.updated||"").sort().pop();
-  document.getElementById("sub").textContent="경기 시간은 한국 시간입니다."+(upd?" "+upd+" 갱신.":"")+" 중계 버튼은 경기 약 2일 전부터 나타납니다.";
+  document.getElementById("sub").textContent="KST"+(upd?" · "+upd+" 갱신":"");
   let h="",first=null;DATA=[];
   const all=[];evs.forEach(e=>e.matches.forEach(m=>all.push(m)));
   const soon=all.filter(m=>m.st!=="done"&&m.t).sort((a,b)=>(a.st==="live"?0:1)-(b.st==="live"?0:1)||a.t.localeCompare(b.t));

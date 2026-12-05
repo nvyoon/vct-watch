@@ -536,7 +536,8 @@ function vctRow(m){
 }
 function vctDet(m){
   const d=m.det,tags=[];d.p.forEach(r=>{if(tags.indexOf(r[1])<0)tags.push(r[1])});
-  return '<li class="vdet"><div class="row">'+d.maps.filter(x=>+x.a||+x.b).map((x,i)=>'<span class="chip">'+(i+1)+". "+esc(x.n)+" "+esc(x.a)+" : "+esc(x.b)+(x.d?" · "+esc(x.d):"")+"</span>").join("")+'</div><div class="scroll"><table class="vstat"><thead><tr>'+["선수","요원","R","ACS","K","D","A","KAST","ADR","HS%","FK","FD"].map(x=>'<th scope="col">'+x+"</th>").join("")+"</tr></thead><tbody>"+tags.map((t,i)=>'<tr class="team"><td colspan="12">'+esc(i===0?m.a:i===1?m.b:t)+(t?" ("+esc(t)+")":"")+"</td></tr>"+d.p.filter(r=>r[1]===t).map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[2])+"</td>"+r.slice(3).map(v=>"<td>"+esc(v||"–")+"</td>").join("")+"</tr>").join("")).join("")+'</tbody></table></div><p class="small muted" style="margin:0">전체 맵 합산 기록'+(m.st==="live"?" (진행 중, 마지막 갱신 시점)":"")+" · 출처 vlr.gg</p></li>";
+  const played=d.maps.filter(x=>+x.a||+x.b),mp=ui.vctTab>=0&&played[ui.vctTab]&&Array.isArray(played[ui.vctTab].p)&&played[ui.vctTab].p.length?played[ui.vctTab]:null,P=mp?mp.p:d.p;
+  return '<li class="vdet"><div class="row" role="group" aria-label="기록 범위"><button class="btn'+(mp?"":" primary")+'" data-act="vct-tab" data-id="-1" aria-pressed="'+!mp+'">전체</button>'+played.map((x,i)=>'<button class="btn'+(mp===x?" primary":"")+'" data-act="vct-tab" data-id="'+i+'" aria-pressed="'+(mp===x)+'"'+(Array.isArray(x.p)&&x.p.length?"":" disabled")+">"+(i+1)+". "+esc(x.n)+" "+esc(x.a)+" : "+esc(x.b)+(x.d?" · "+esc(x.d):"")+"</button>").join("")+'</div><div class="scroll"><table class="vstat"><thead><tr>'+["선수","요원","R","ACS","K","D","A","KAST","ADR","HS%","FK","FD"].map(x=>'<th scope="col">'+x+"</th>").join("")+"</tr></thead><tbody>"+tags.map((t,i)=>'<tr class="team"><td colspan="12">'+esc(i===0?m.a:i===1?m.b:t)+(t?" ("+esc(t)+")":"")+"</td></tr>"+P.filter(r=>r[1]===t).map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[2])+"</td>"+r.slice(3).map(v=>"<td>"+esc(v||"–")+"</td>").join("")+"</tr>").join("")).join("")+'</tbody></table></div><p class="small muted" style="margin:0">'+(mp?esc(mp.n)+" 맵 기록":"전체 맵 합산 기록")+(m.st==="live"?" (진행 중, 마지막 갱신 시점)":"")+" · 출처 vlr.gg</p></li>";
 }
 function vVct(){
   const evs=Object.values(S.vct).sort((a,b)=>(a.order||0)-(b.order||0)),upd=evs.map(e=>e.updated||"").sort().pop();
@@ -572,7 +573,8 @@ $("view").addEventListener("click",e=>{
   const id=b.dataset.id;
   if(b.dataset.act==="vct-det"&&e.target.closest("a,button"))return;
   switch(b.dataset.act){
-    case "vct-det":ui.vctDet=ui.vctDet===id?null:id;break;
+    case "vct-det":ui.vctDet=ui.vctDet===id?null:id;ui.vctTab=-1;break;
+    case "vct-tab":ui.vctTab=+id;break;
     case "todo-del":remove("todos",id);break;
     case "ev-del":remove("events",id);break;
     case "tt-edit":ui.ttEdit=!ui.ttEdit;break;

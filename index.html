@@ -38,7 +38,7 @@ li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;bor
 li:last-child{border-bottom:0}
 .when{width:104px;flex:none}.t{flex:1 1 160px}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;text-decoration:none;white-space:nowrap}
-.btn:hover{border-color:var(--ink)}.btn.on,.btn.live{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn:hover{border-color:var(--ink)}.btn:disabled{opacity:.5;cursor:default}.btn.on,.btn.live{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .chip{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--ink);color:var(--paper)}
 </style>
@@ -68,13 +68,16 @@ document.addEventListener("fullscreenchange",syncBar);
 document.addEventListener("input",e=>{if(e.target.id!=="vol")return;vol=+e.target.value;cmd("setVolume",[vol]);if(vol>0&&muted){muted=false;cmd("unMute")}else if(vol===0&&!muted){muted=true;cmd("mute")}syncBar()});
 function togglePlay(){playing=!playing;cmd(playing?"playVideo":"pauseVideo");syncBar()}
 function toggleFull(){const p=document.getElementById("player");if(document.fullscreenElement)document.exitFullscreen();else if(p.requestFullscreen)p.requestFullscreen()}
-function detail(m){
+let curM=null;
+function detail(m,tab){
   const el=document.getElementById("detail"),d=m.det;if(!d)return;
+  const fresh=curM!==m;curM=m;
+  const played=d.maps.filter(x=>+x.a||+x.b),mp=tab>=0&&played[tab]&&Array.isArray(played[tab].p)&&played[tab].p.length?played[tab]:null,P=mp?mp.p:d.p;
   const tags=[];d.p.forEach(r=>{if(tags.indexOf(r[1])<0)tags.push(r[1])});
   const head="<thead><tr>"+["선수","요원","R","ACS","K","D","A","KAST","ADR","HS%","FK","FD"].map(x=>'<th scope="col">'+x+"</th>").join("")+"</tr></thead>";
-  const body=tags.map((t,i)=>'<tr class="team"><td colspan="12">'+esc(i===0?m.a:i===1?m.b:t)+(t?" ("+esc(t)+")":"")+"</td></tr>"+d.p.filter(r=>r[1]===t).map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[2])+"</td>"+r.slice(3).map(v=>"<td>"+esc(v||"–")+"</td>").join("")+"</tr>").join("")).join("");
-  el.innerHTML="<h2>"+esc(m.a)+' <span class="muted">'+(m.st==="done"?esc(m.sa)+" : "+esc(m.sb):"vs")+"</span> "+esc(m.b)+'</h2><p class="small muted">'+esc(when(m.t))+(m.ser?" · "+esc(m.ser):"")+(m.st==="live"?" · 진행 중 (마지막 갱신 시점 기록)":"")+'</p><div class="maps">'+d.maps.filter(x=>+x.a||+x.b).map((x,i)=>"<div><b>"+(i+1)+". "+esc(x.n)+"</b> "+esc(x.a)+" : "+esc(x.b)+(x.d?' <span class="small muted">'+esc(x.d)+"</span>":"")+"</div>").join("")+'</div><div class="scroll"><table>'+head+"<tbody>"+body+'</tbody></table></div><p class="small muted">전체 맵 합산 기록입니다. R은 레이팅, ACS는 평균 전투 점수, FK·FD는 첫 킬·첫 데스입니다. 출처 vlr.gg</p><div class="bar"><a class="btn" href="'+esc(m.url)+'" target="_blank" rel="noopener">vlr.gg에서 전체 보기</a><button class="btn" id="d-close">닫기</button></div>';
-  el.hidden=false;el.scrollIntoView({behavior:"smooth",block:"start"});
+  const body=tags.map((t,i)=>'<tr class="team"><td colspan="12">'+esc(i===0?m.a:i===1?m.b:t)+(t?" ("+esc(t)+")":"")+"</td></tr>"+P.filter(r=>r[1]===t).map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[2])+"</td>"+r.slice(3).map(v=>"<td>"+esc(v||"–")+"</td>").join("")+"</tr>").join("")).join("");
+  el.innerHTML="<h2>"+esc(m.a)+' <span class="muted">'+(m.st==="done"?esc(m.sa)+" : "+esc(m.sb):"vs")+"</span> "+esc(m.b)+'</h2><p class="small muted">'+esc(when(m.t))+(m.ser?" · "+esc(m.ser):"")+(m.st==="live"?" · 진행 중 (마지막 갱신 시점 기록)":"")+'</p><div class="bar" role="group" aria-label="기록 범위"><button class="btn'+(mp?"":" on")+'" data-tab="-1" aria-pressed="'+!mp+'">전체</button>'+played.map((x,i)=>'<button class="btn'+(mp===x?" on":"")+'" data-tab="'+i+'" aria-pressed="'+(mp===x)+'"'+(Array.isArray(x.p)&&x.p.length?"":" disabled")+">"+(i+1)+". "+esc(x.n)+" "+esc(x.a)+" : "+esc(x.b)+(x.d?' <span class="small">'+esc(x.d)+"</span>":"")+"</button>").join("")+'</div><div class="scroll"><table>'+head+"<tbody>"+body+'</tbody></table></div><p class="small muted">'+(mp?esc(mp.n)+" 맵 기록입니다.":"전체 맵 합산 기록입니다.")+' R은 레이팅, ACS는 평균 전투 점수, FK·FD는 첫 킬·첫 데스입니다. 출처 vlr.gg</p><div class="bar"><a class="btn" href="'+esc(m.url)+'" target="_blank" rel="noopener">vlr.gg에서 전체 보기</a><button class="btn" id="d-close">닫기</button></div>';
+  el.hidden=false;if(fresh)el.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function play(ch,label,vid,start){
   cur=ch||vid;
@@ -115,7 +118,8 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#b-mute")){muted=!muted;cmd(muted?"mute":"unMute");syncBar();return}
   if(e.target.closest("#b-full")){toggleFull();return}
   if(e.target.closest("#b-ctl")){document.getElementById("player").classList.toggle("ctl");syncBar();return}
-  if(e.target.closest("#d-close")){document.getElementById("detail").hidden=true;return}
+  if(e.target.closest("#d-close")){document.getElementById("detail").hidden=true;curM=null;return}
+  const tb=e.target.closest("#detail [data-tab]");if(tb&&curM){detail(curM,+tb.dataset.tab);return}
   const b=e.target.closest("button[data-ch],button[data-vid]");if(b){play(b.dataset.ch,b.dataset.label,b.dataset.vid,b.dataset.start);return}
   if(e.target.closest("a"))return;
   const r=e.target.closest("[data-di]");if(r&&DATA[+r.dataset.di])detail(DATA[+r.dataset.di])});

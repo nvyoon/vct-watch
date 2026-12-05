@@ -29,7 +29,7 @@ li:last-child{border-bottom:0}
 <body>
 <main>
 <header><h1>VCT 퍼시픽 시청</h1><p class="muted" id="sub">불러오는 중…</p></header>
-<section class="card"><h2 id="now">중계</h2><div class="player" id="player"><p>아래 경기에서 유튜브 버튼을 누르면 여기서 재생됩니다.</p></div></section>
+<section class="card"><h2 id="now">중계</h2><div class="player" id="player"><p>아래 경기에서 중계나 하이라이트 버튼을 누르면 여기서 재생됩니다.</p></div></section>
 <div id="list"></div>
 </main>
 <script>
@@ -39,19 +39,19 @@ const DOW="일월화수목금토";
 const when=t=>{if(!t)return "미정";const d=new Date(t+":00+09:00");return isNaN(d)?t:(+t.slice(5,7))+"/"+(+t.slice(8,10))+" ("+DOW[new Date(t.slice(0,10)+"T00:00:00Z").getUTCDay()]+") "+t.slice(11,16)};
 const okCh=c=>typeof c==="string"&&/^UC[\w-]{20,}$/.test(c);
 let cur="";
-function play(ch,label){
-  cur=ch;
+function play(ch,label,vid,start){
+  cur=ch||vid;
   const f=document.createElement("iframe");
-  f.src="https://www.youtube.com/embed/live_stream?channel="+encodeURIComponent(ch)+"&autoplay=1";
-  f.title=label+" 유튜브 중계";f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;
+  f.src=vid?"https://www.youtube.com/embed/"+encodeURIComponent(vid)+"?autoplay=1"+(+start?"&start="+(+start):""):"https://www.youtube.com/embed/live_stream?channel="+encodeURIComponent(ch)+"&autoplay=1";
+  f.title=label+" 유튜브 영상";f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;
   const p=document.getElementById("player");p.textContent="";p.appendChild(f);
-  document.getElementById("now").textContent="중계 · "+label;
-  document.querySelectorAll("button[data-ch]").forEach(b=>b.classList.toggle("on",b.dataset.ch===ch&&b.dataset.label===label));
+  document.getElementById("now").textContent=(vid?"영상 · ":"중계 · ")+label;
+  document.querySelectorAll("button[data-ch],button[data-vid]").forEach(b=>b.classList.toggle("on",b.dataset.label===label&&(vid?b.dataset.vid===vid:b.dataset.ch===ch)));
   p.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function row(m){
   const win=m.st==="done"?(+m.sa>+m.sb?1:+m.sb>+m.sa?2:0):0;
-  const yt=(Array.isArray(m.streams)?m.streams:[]).filter(x=>okCh(x.ch)).map(x=>{const n=String(x.name||"").replace(/\s*\((유튜브|트위치)\)\s*$/,"");const label=m.a+" vs "+m.b;return '<button class="btn'+(m.st==="live"?" live":"")+'" data-ch="'+esc(x.ch)+'" data-label="'+esc(label)+'" aria-label="'+esc(label)+" "+esc(n)+' 유튜브 중계 재생">'+YT+"<span>"+esc(n||"재생")+"</span></button>"}).join("");
+  const yt=(Array.isArray(m.streams)?m.streams:[]).filter(x=>okCh(x.ch)).map(x=>{const n=String(x.name||"").replace(/\s*\((유튜브|트위치)\)\s*$/,"")+(x.lang==="en"?" 영어":"");const label=m.a+" vs "+m.b;return '<button class="btn'+(m.st==="live"?" live":"")+'" data-ch="'+esc(x.ch)+'" data-label="'+esc(label)+'" aria-label="'+esc(label)+" "+esc(n)+' 유튜브 중계 재생">'+YT+"<span>"+esc(n||"재생")+"</span></button>"}).join("")+(m.st==="done"?[[m.hl,"하이라이트"],[m.hl?"":m.vod,"다시보기"]].map(x=>{const v=typeof x[0]==="string"&&/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})(?:&t=(\d+)s)?$/.exec(x[0]);if(!v)return "";const label=m.a+" vs "+m.b+" "+x[1];return '<button class="btn" data-vid="'+v[1]+'" data-start="'+(v[2]||0)+'" data-label="'+esc(label)+'" aria-label="'+esc(label)+' 재생">'+YT+"<span>"+x[1]+"</span></button>"}).join(""):"");
   return '<li><span class="small muted when">'+esc(when(m.t))+'</span><span class="t">'+(win===1?"<b>"+esc(m.a)+"</b>":esc(m.a))+' <span class="muted">'+(m.st==="done"?esc(m.sa)+" : "+esc(m.sb):"vs")+"</span> "+(win===2?"<b>"+esc(m.b)+"</b>":esc(m.b))+(m.ser?'<br><span class="small muted">'+esc(m.ser)+"</span>":"")+"</span>"+(m.st==="live"?'<span class="chip">진행 중</span>':"")+yt+(typeof m.url==="string"&&m.url.indexOf("https://www.vlr.gg/")===0?'<a class="btn" href="'+esc(m.url)+'" target="_blank" rel="noopener">vlr.gg</a>':"")+"</li>";
 }
 function draw(d){
@@ -70,7 +70,7 @@ function draw(d){
   const live=soon.find(m=>m.st==="live"&&(m.streams||[]).some(x=>okCh(x.ch)));
   if(live&&!cur){const x=live.streams.find(x=>okCh(x.ch));const f=document.createElement("button");f.className="btn live";f.textContent="지금 진행 중인 "+live.a+" vs "+live.b+" 보기";f.onclick=()=>play(x.ch,live.a+" vs "+live.b);const p=document.getElementById("player");p.textContent="";p.appendChild(f)}
 }
-document.addEventListener("click",e=>{const b=e.target.closest("button[data-ch]");if(b)play(b.dataset.ch,b.dataset.label)});
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-ch],button[data-vid]");if(b)play(b.dataset.ch,b.dataset.label,b.dataset.vid,b.dataset.start)});
 function load(){fetch("vct.json?"+Date.now()).then(r=>r.json()).then(draw).catch(()=>{document.getElementById("sub").textContent="경기 정보를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요."})}
 load();setInterval(()=>{if(!cur)load()},15*60*1000);
 </script>

@@ -60,6 +60,7 @@ const okCh=c=>typeof c==="string"&&/^UC[\w-]{20,}$/.test(c);
 let cur="",frame=null,playing=false,muted=false,DATA=[];
 function cmd(fn,args){if(frame&&frame.contentWindow)frame.contentWindow.postMessage(JSON.stringify({event:"command",func:fn,args:args||[]}),"https://www.youtube.com")}
 let vol=100,started=false,autoCtl=false,startT=0;
+const TOUCH=!window.matchMedia("(hover: hover)").matches||(navigator.maxTouchPoints>0&&window.matchMedia("(pointer: coarse)").matches);
 window.addEventListener("message",e=>{
   if(e.origin!=="https://www.youtube.com"||!frame||e.source!==frame.contentWindow)return;
   let d;try{d=typeof e.data==="string"?JSON.parse(e.data):e.data}catch(x){return}
@@ -96,11 +97,12 @@ function play(ch,label,vid,start){
   const p=document.getElementById("player");p.textContent="";p.appendChild(f);
   const sh=document.createElement("button");sh.className="shield";sh.setAttribute("aria-label","영상 재생 또는 일시정지");p.appendChild(sh);
   frame=f;playing=true;muted=false;started=false;autoCtl=false;clearTimeout(startT);
+  if(TOUCH){p.classList.add("ctl");document.getElementById("b-ctl").hidden=true}
   f.addEventListener("load",()=>{
     const listen=()=>{if(frame===f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify({event:"listening",id:1,channel:"widget"}),"https://www.youtube.com")};
     listen();setTimeout(listen,700);setTimeout(listen,1800);
     if(vol<100)setTimeout(()=>cmd("setVolume",[vol]),1500);
-    startT=setTimeout(()=>{if(frame===f&&!started){autoCtl=true;playing=false;p.classList.add("ctl");syncBar()}},3500);
+    startT=setTimeout(()=>{if(!TOUCH&&frame===f&&!started){autoCtl=true;playing=false;p.classList.add("ctl");syncBar()}},3500);
   });p.classList.remove("ctl");syncBar();
   document.getElementById("bar").hidden=false;
   document.getElementById("now").textContent=(vid?"영상 · ":"중계 · ")+label;

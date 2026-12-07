@@ -108,7 +108,7 @@ function play(ch,label,vid,start){
     listen();setTimeout(listen,700);setTimeout(listen,1800);
     if(vol<100)setTimeout(()=>cmd("setVolume",[vol]),1500);
     startT=setTimeout(()=>{if(!TOUCH&&frame===f&&!started){autoCtl=true;playing=false;p.classList.add("ctl");syncBar()}},3500);
-  });p.classList.remove("ctl");syncBar();
+  });p.classList.toggle("ctl",TOUCH);syncBar();
   document.getElementById("bar").hidden=false;
   document.getElementById("now").textContent=(vid?"영상 · ":"중계 · ")+label;
   document.querySelectorAll("button[data-ch],button[data-vid]").forEach(b=>b.classList.toggle("on",b.dataset.label===label&&(vid?b.dataset.vid===vid:b.dataset.ch===ch)));

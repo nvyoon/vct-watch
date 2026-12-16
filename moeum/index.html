@@ -79,6 +79,25 @@ dialog .bar{display:flex;justify-content:space-between;align-items:center;gap:12
 dialog button{font:inherit;color:var(--moon);background:var(--haze);border:0;border-radius:999px;padding:6px 16px;cursor:pointer}
 @media (max-width:480px){header.mast{padding-top:36px}.grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.thumb .ti,.photo img{transition:none}}
+
+#pane{display:none;position:fixed;z-index:20;top:0;right:0;bottom:0;width:50vw;background:#111;color:#fff;flex-direction:column}
+body.split #pane{display:flex}
+body.split{padding-right:50vw}
+#pane .pbar{display:flex;align-items:center;gap:8px;padding:10px 12px}
+#pane .ptitle{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pane .pbar button,#pane .pbar a{flex:none;font:inherit;font-size:13px;color:#fff;background:#2a2a2a;border:0;border-radius:999px;padding:6px 12px;cursor:pointer;text-decoration:none}
+#pane .pbar button:hover,#pane .pbar a:hover{background:#444}
+#pbox{flex:1;min-height:0;display:flex;align-items:center;background:#000}
+#pbox .pframe{position:relative;width:100%;aspect-ratio:16/9;max-height:100%}
+#pbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#pbox:fullscreen .pframe{height:100%;aspect-ratio:auto}
+.card.on h3{text-decoration:underline}
+@media (max-width:900px){
+  #pane{left:0;right:0;bottom:auto;width:auto}
+  #pbox{flex:none}
+  body.split{padding-right:0;padding-top:calc(56.25vw + 50px)}
+  body.split nav.filters{top:calc(56.25vw + 50px)}
+}
 </style>
 </head>
 <body>
@@ -96,6 +115,10 @@ dialog button{font:inherit;color:var(--moon);background:var(--haze);border:0;bor
   <p>팬이 만든 비공식 모음 페이지입니다. 영상 확인일 2026-12-05.</p>
 </footer>
 </div>
+<aside id="pane" aria-label="영상 재생">
+  <div class="pbar"><span class="ptitle" id="ptitle"></span><button type="button" id="pfull">전체화면</button><a id="pyt" target="_blank" rel="noopener">유튜브에서 열기</a><button type="button" id="pclose">닫기</button></div>
+  <div id="pbox"><div class="pframe" id="pframe"></div></div>
+</aside>
 <dialog id="lb" aria-label="사진 크게 보기">
   <img id="lbimg" alt="">
   <div class="bar"><button type="button" id="lbprev">이전</button><span id="lbcap"></span><span style="display:flex;gap:8px"><button type="button" id="lbnext">다음</button><button type="button" id="lbclose">닫기</button></span></div>
@@ -169,6 +192,39 @@ main.addEventListener("click", e => {
   const b = e.target.closest(".photo button"); if (!b) return;
   show(+b.dataset.i); lb.showModal();
 });
+const EMBED = !/claude/i.test(location.hostname);
+function closePane() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  $("pframe").textContent = ""; document.body.classList.remove("split");
+  main.querySelectorAll(".card.on").forEach(c => c.classList.remove("on"));
+}
+function openPane(id, title, card) {
+  const f = document.createElement("iframe");
+  f.src = "https://www.youtube.com/embed/" + encodeURIComponent(id) + "?autoplay=1&playsinline=1" +
+    (location.origin && location.origin !== "null" ? "&origin=" + encodeURIComponent(location.origin) : "");
+  f.title = title; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  $("pframe").textContent = ""; $("pframe").appendChild(f);
+  $("ptitle").textContent = title; $("pyt").href = "https://www.youtube.com/watch?v=" + id;
+  main.querySelectorAll(".card.on").forEach(c => c.classList.remove("on"));
+  if (card) card.classList.add("on");
+  document.body.classList.add("split");
+}
+main.addEventListener("click", e => {
+  const a = e.target.closest("a.card"); if (!a || !EMBED) return;
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+  e.preventDefault();
+  openPane(new URL(a.href).searchParams.get("v"), a.querySelector("h3").textContent, a);
+});
+$("pclose").addEventListener("click", closePane);
+$("pfull").addEventListener("click", () => {
+  const b = $("pbox");
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (b.requestFullscreen) b.requestFullscreen();
+  else if (b.webkitRequestFullscreen) b.webkitRequestFullscreen();
+});
+document.addEventListener("fullscreenchange", () => { $("pfull").textContent = document.fullscreenElement ? "전체화면 끝내기" : "전체화면"; });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("split") && !lb.open && !document.fullscreenElement) closePane(); });
 $("lbprev").addEventListener("click", () => show(cur - 1));
 $("lbnext").addEventListener("click", () => show(cur + 1));
 lb.addEventListener("keydown", e => { if (e.key === "ArrowLeft") show(cur - 1); if (e.key === "ArrowRight") show(cur + 1); });

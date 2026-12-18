@@ -1,5 +1,9 @@
 name: Update live status
 
+# GitHub's own schedule has not fired for this workflow, so each run checks every
+# 10 minutes for about 45 minutes and then starts the next run itself.
+# To stop the chain: cancel the running run in the Actions tab (or disable the workflow).
+
 on:
   schedule:
     - cron: "7-59/10 * * * *"
@@ -7,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: live-status
@@ -15,22 +20,28 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Check channels
-        run: python3 -I live/update.py
-      - name: Commit and push
+      - name: Check channels every 10 minutes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add live/live.json
-          if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "Update live status"
-          for i in 1 2 3; do
-            git pull --rebase origin main && git push origin HEAD:main HEAD:gh-pages && exit 0
-            sleep 5
+          for i in 1 2 3 4 5; do
+            python3 -I live/update.py || echo "check failed"
+            git add live/live.json
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Update live status"
+              (git pull -q --rebase origin main && git push -q origin HEAD:main HEAD:gh-pages) || echo "push failed"
+            fi
+            if [ "$i" -lt 5 ]; then sleep 600; fi
           done
-          exit 1
+      - name: Start the next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 420
+          gh workflow run live.yml --repo "$GITHUB_REPOSITORY" --ref main
